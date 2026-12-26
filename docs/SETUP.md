@@ -5,7 +5,7 @@
 ## 1. База
 
 1. Зайди на [supabase.com](https://supabase.com), создай проект (New project). Регион выбери поближе, пароль базы сохрани у себя, в приложении он не нужен.
-2. Открой **SQL Editor**, нажми New query, вставь весь файл [`supabase/schema.sql`](../supabase/schema.sql) и нажми **Run**. Должно появиться «Success». Запускать повторно безопасно.
+2. Открой **SQL Editor**, нажми New query, вставь весь файл [`supabase/schema.sql`](../supabase/schema.sql) и нажми **Run**. Если редактор предупредит про «destructive operations», подтверди: это команды удаления внутри функций, при запуске они ничего не стирают. Должно появиться «Success». Запускать повторно безопасно.
 3. Открой [страницу входа](https://supabase.com/dashboard/project/_/auth/providers) своего проекта и включи анонимный вход (**Allow anonymous sign-ins**). Ученик не регистрируется: телефон получает собственный пропуск.
 4. В **Settings → API Keys** скопируй адрес проекта и **publishable key** (начинается с `sb_publishable_`).
 5. Впиши их в [`config.js`](../config.js): `SUPABASE_URL` и `SUPABASE_KEY`. Можно прямо на GitHub: карандаш, правка, Commit.
