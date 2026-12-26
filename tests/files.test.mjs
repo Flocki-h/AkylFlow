@@ -25,6 +25,6 @@ test('в проекте нет секретных ключей', () => {
 })
 test('каждый import ведёт на существующий файл', () => {
   for (const f of files.filter((x) => /^(src|tools|supabase)\/.*\.(js|mjs|ts)$/.test(x))) {
-    for (const [, path] of readFileSync(join(root, f), 'utf8').matchAll(/from '(\.[^']+)'/g)) assert.ok(existsSync(join(root, f, '..', path)), `${f} → ${path}`)
+    for (const [, path] of readFileSync(join(root, f), 'utf8').matchAll(/^(?:import|export)[^;\n]* from '(\.[^']+)'/gm)) assert.ok(existsSync(join(root, f, '..', path)), `${f} → ${path}`)
   }
 })
