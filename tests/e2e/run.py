@@ -135,7 +135,7 @@ async def main():
         b, c = pupils[0][0], pupils[1][0]
         await b.wait_for_timeout(300); await c.click('nav >> text=Группа'); await c.wait_for_selector('.board li >> nth=1')
         check('Бермет' in await text(c, '.board') and 'Чолпон (ты)' in await text(c, '.board'), 'таблица группы'); await shot(c, 'group')
-        await lead.click('nav >> text=Профиль'); await lead.click('nav >> text=Группа'); await lead.wait_for_function("document.querySelector('.own')?.innerText.includes('2 ученика')")
+        await lead.click('nav >> text=Профиль'); await lead.click('nav >> text=Группа'); await lead.wait_for_selector('.own:has-text("2 ученика")')
         await lead.click('text=Открыть отчёт'); await lead.wait_for_selector('.pupils'); rep = await text(lead, '.sheet')
         check('2 из 2' in rep and '12,5 2 чел.' in rep, 'отчёт: кто занимался и средний балл', rep[:200]); await shot(lead, 'report')
         check('ещё никто не сдал оба' in rep, 'прирост не выдумывается')
@@ -161,6 +161,13 @@ async def main():
         s2 = await b2.evaluate(STATE)
         check(s2['name'] == 'Бермет' and s2['tests']['before']['right'] == 10 and s2['group']['title'] == '11 класс', 'прогресс переехал')
         await b.reload(); await b.click('nav >> text=Профиль'); await b.wait_for_selector('text=перенесли на другое устройство'); check(True, 'старый телефон узнал о переносе')
+        # обратно, на телефон, где уже есть прогресс
+        await b2.click('nav >> text=Профиль'); await b2.click('text=Перенести на другой телефон'); back = await b2.evaluate('navigator.clipboard.readText()')
+        check(back != move, 'после переноса ссылка новая')
+        await b.goto(U + '#r=НЕТТАКОГО'); await b.goto(U + '#r=ABCDEFGH23'); await b.wait_for_selector('text=Перенести прогресс сюда?'); check('заменится' in await text(b, '.hello'), 'предупреждает о замене')
+        await b.click('text=Перенести >> nth=-1'); await b.wait_for_selector('.toast'); check('не найден' in await text(b, '.toast'), 'неверная ссылка переноса ничего не ломает')
+        await b.wait_for_selector('.screen'); await b.goto(back); await b.wait_for_selector('text=Перенести прогресс сюда?'); await b.click('.hello .btn'); await b.wait_for_selector('.screen')
+        s3 = await b.evaluate(STATE); check(s3['name'] == 'Бермет' and not s3.get('moved') and s3['tests']['before']['right'] == 10, 'прогресс вернулся')
 
         # ---------- удаление ----------
         await c.click('nav >> text=Профиль'); await c.click('text=Удалить мои данные'); await c.click('.sheet >> text=Удалить всё >> nth=-1'); await c.wait_for_selector('.hello')
@@ -173,6 +180,10 @@ async def main():
             await k.click('.option >> nth=0'); await k.click('.seg >> text=Спорно'); await k.fill('textarea', f'замечание {i}'); await k.click('.full-foot .btn.grow')
         await k.fill('#who', 'Нурель'); await k.click('text=Скопировать итог'); out = await k.evaluate('navigator.clipboard.readText()')
         check('Нурель: 3 из 3' in out and 'mat-6' in out and 'замечание 2' in out and '#check=' in out, 'итог проверки', out)
+
+        # ---------- ссылка открыта внутри Telegram ----------
+        g = await phone(user_agent='Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36 Telegram-Android/11.4'); await g.goto(U + '#g=' + code)
+        await g.click('text=Скопировать ссылку'); check(await g.evaluate('navigator.clipboard.readText()') == U + '#g=' + code, 'из Telegram можно скопировать ссылку группы'); await shot(g, 'telegram')
 
         # ---------- узкий экран: ничего не вылезает ----------
         for width in (320, 360):
@@ -194,7 +205,11 @@ async def main():
         await o.click('text=Начать урок'); await o.click('text=К задачам'); await finish_lesson(o)
         check('Огонёк зажжён' in await text(o, '.result'), 'урок проходится без интернета'); await o.click('text=Продолжить')
         check(len((await o.evaluate(STATE))['outbox']) == 1, 'результат ждёт связи')
-        await o.wait_for_timeout(300); await o.context.set_offline(False); await o.reload(); await o.wait_for_function("JSON.parse(localStorage.getItem('akylflow.state')).outbox.length === 0"); check(True, 'и уходит, когда она появилась')
+        await o.wait_for_timeout(300); await o.context.set_offline(False); await o.reload(); 
+        for _ in range(40):
+            if not (await o.evaluate(STATE))['outbox']: break
+            await o.wait_for_timeout(250)
+        check(not (await o.evaluate(STATE))['outbox'], 'и уходит, когда она появилась')
         await browser.close()
     offline = [e for e in errors if 'ERR_INTERNET_DISCONNECTED' not in e]
     check(not offline, 'в консоли чисто, чужих адресов нет', str(offline[:5]))

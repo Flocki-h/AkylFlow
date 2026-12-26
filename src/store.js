@@ -71,10 +71,11 @@ export function takeLink() {
   const m = location.hash.match(/^#([fgr])=([\w-]{4,40})$/)
   if (!m) return
   write(PENDING, { ...(read(PENDING) ?? {}), [m[1]]: m[2].toUpperCase() })
-  history.replaceState(null, '', location.pathname + location.search)
+  history.replaceState(history.state, '', location.pathname + location.search)
+  tell()
 }
 export const pending = () => read(PENDING) ?? {}
-const dropPending = (k) => { const p = pending(); delete p[k]; write(PENDING, p) }
+export const dropPending = (k) => { const p = pending(); delete p[k]; write(PENDING, p); tell() }
 
 /* ---------- сервер ---------- */
 const api = HAS_SERVER ? createApi({ url: config.SUPABASE_URL, key: config.SUPABASE_KEY, storage: localStorage }) : null

@@ -39,18 +39,22 @@ export function Exam({ which, onClose, onFinish }) {
   const live = useRef(e)
   const top = useRef()
   useBack(onClose)
-  const save = (n) => { live.current = n; setE(n); update((s) => ({ ...s, tests: { ...s.tests, [which]: n } })) }
+  const show = (n) => { live.current = n; setE(n) }
+  const keep = () => update((s) => (s.tests[which]?.status === 'running' ? { ...s, tests: { ...s.tests, [which]: live.current } } : s))
+  const save = (n) => { show(n); keep() }
   useEffect(() => {
     let last = Date.now()
+    document.addEventListener('visibilitychange', keep)
     const t = setInterval(() => {
       const passed = Math.round((Date.now() - last) / 1000)
       last = Date.now()
       if (document.hidden || passed > 5) return // экран спал: это время не считаем
       const n = tick(live.current, passed)
-      save(n)
+      show(n)
+      if (n.seconds % 10 < passed) keep() // на диск пишем раз в 10 секунд и после каждого ответа
       if (secondsLeft(n) <= 0) { clearInterval(t); onFinish(n) }
     }, 1000)
-    return () => clearInterval(t)
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', keep); keep() }
   }, [])
   useEffect(() => { top.current?.scrollTo(0, 0) }, [e.at])
   const id = e.ids[e.at]

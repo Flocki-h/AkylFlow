@@ -5,13 +5,13 @@ import { finishExam } from './logic/exam.js'
 import { formFor } from './logic/plan.js'
 import { finishSession, finishTest, rateLesson, reviewToday, trainIds } from './logic/progress.js'
 import { startSession } from './logic/session.js'
-import { DEMO, getState, HAS_SERVER, link, sync, takeLink, update, usePending, useStore, useToday } from './store.js'
+import { DEMO, getState, HAS_SERVER, link, pending, sync, takeLink, update, usePending, useStore, useToday } from './store.js'
 import { Check } from './ui/check.js'
 import { Exam, ExamIntro, ExamResult } from './ui/exam.js'
 import { Home } from './ui/home.js'
 import { Icon, setSound, sound, toast, Toasts } from './ui/kit.js'
 import { Lesson, LessonResult } from './ui/lesson.js'
-import { Onboarding } from './ui/onboarding.js'
+import { Onboarding, Restore } from './ui/onboarding.js'
 import { Friends, Group } from './ui/people.js'
 import { Profile } from './ui/profile.js'
 import { shareStreak } from './ui/share.js'
@@ -46,11 +46,15 @@ function App() {
     const leave = () => { history.replaceState(history.state, '', location.pathname + location.search); setCheck(null) }
     return html`<${Check} range=${decodeURIComponent(check[1] ?? '')} onClose=${leave} />`
   }
+  const moving = HAS_SERVER && pending().r
+  if (moving && moving !== state.restore) return html`<${Restore} code=${moving} replace=${state.onboarded} />`
   if (!state.onboarded) {
     return html`<${Onboarding} onStart=${(name) => { update((s) => ({ ...s, name, onboarded: true, startedDay: dayKey() })); sound.streak() }} />`
   }
 
   const begin = (mode, ref, ids) => {
+    const old = state.session
+    if (old && (old.at || old.tries.length) && !confirm('Прошлое занятие не закончено. Бросить его и начать новое?')) return
     update((s) => ({ ...s, session: startSession({ mode, ref, tasks: ids.map(getTask), best: s.best }) }))
     setView({ is: 'lesson' })
   }
