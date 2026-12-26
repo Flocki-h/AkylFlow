@@ -1,0 +1,7 @@
+# Настройки для Supabase CLI: supabase functions deploy tutor
+# Функция сама проверяет вошедшего ученика, поэтому проверка платформы выключена:
+# она понимает только старые ключи, а новые проекты работают с sb_publishable_ и sb_secret_.
+project_id = "akylflow"
+
+[functions.tutor]
+verify_jwt = false
